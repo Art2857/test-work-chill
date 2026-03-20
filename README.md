@@ -1,50 +1,124 @@
-# Welcome to your Expo app 👋
+# ZenPulse: AI Meditation App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Прототип мобильного приложения для медитаций с AI-генерацией аффирмаций и системой подписок.
 
-## Get started
+## Стек технологий
 
-1. Install dependencies
+- **React Native** + **Expo SDK 54** (expo-router v6, New Architecture)
+- **TypeScript** 5.9
+- **expo-linear-gradient** — градиентные фоны для premium-дизайна
+- **@react-native-async-storage/async-storage** — персистентное хранение состояния подписки
+- **react-native-safe-area-context** — корректная работа с SafeArea на всех устройствах
+- **React Context API** — управление состоянием подписки без оверинжиниринга
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Запуск проекта
 
 ```bash
-npm run reset-project
+# Установка зависимостей
+npm install
+
+# Запуск в Expo Go
+npx expo start
+
+# Запуск на Android эмуляторе
+npx expo start --android
+
+# Запуск на iOS симуляторе (macOS)
+npx expo start --ios
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Структура проекта
 
-## Learn more
+```
+app/
+  _layout.tsx       — Корневой layout: Stack-навигация + SubscriptionProvider
+  index.tsx         — Главный экран: список медитаций + карточка AI Настрой дня
+  paywall.tsx       — Экран подписки: тарифы, преимущества, CTA
+  mood.tsx          — AI Настрой дня: выбор настроения и генерация аффирмации
 
-To learn more about developing your project with Expo, look at the following resources:
+context/
+  SubscriptionContext.tsx — React Context для управления состоянием подписки
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+data/
+  meditations.ts    — Мок-данные медитаций (8 сессий, 2 бесплатных + 6 заблокированных)
 
-## Join the community
+utils/
+  aiMock.ts         — Мок AI-генератора аффирмаций с имитацией задержки LLM
 
-Join our community of developers creating universal apps.
+components/
+  MeditationCard.tsx — Карточка медитации с градиентом, иконкой и состоянием блокировки
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Экраны приложения
+
+### 1. Экран «Медитации» (Главная)
+- Брендированный заголовок ZenPulse
+- Бейдж PRO / Premium в зависимости от статуса подписки
+- Карточка «AI Настрой дня» с призывом к действию
+- Сетка из 8 карточек медитаций (2 столбца)
+- Заблокированные карточки отображаются в серых тонах с иконкой замка
+- Нажатие на заблокированную карточку → переход на Paywall
+
+### 2. Экран «Paywall» (Подписка)
+- Яркий premium-дизайн с эмодзи лотоса и градиентами
+- Список из 5 преимуществ Premium с иконками MaterialCommunityIcons
+- Два тарифа: Годовой (3 990 ₽/год, ≈332 ₽/мес) и Месячный (799 ₽/мес)
+- Визуальное выделение годового тарифа бейджем «ВЫГОДНО −60%»
+- Radio-кнопки для выбора тарифа
+- CTA-кнопка «Попробовать бесплатно» → имитация успешной покупки
+- Восстановление покупок
+- Юридическая информация об автопродлении
+
+### 3. Экран «AI Настрой дня»
+- 3 карточки настроения: 😌 Спокойствие, 😰 Тревога, 🔥 Энергия
+- При выборе настроения — анимация загрузки + имитация запроса к LLM (1.5–2.5 сек)
+- Генерация персональной аффирмации на русском языке
+- Кнопка «Сгенерировать ещё» для повторной генерации
+
+## Логика подписки
+
+- Состояние `isSubscribed` хранится в React Context и персистится в AsyncStorage
+- При `isSubscribed = false`: 6 из 8 медитаций заблокированы (серые карточки с замком)
+- При нажатии на заблокированную карточку — навигация на Paywall
+- Кнопка «Попробовать бесплатно» на Paywall → `isSubscribed = true` → все карточки разблокированы
+- Статус сохраняется между перезапусками приложения
+
+## Как AI справился с мобильной спецификой
+
+### Навигация
+AI корректно настроил file-based routing через expo-router v6: Stack-навигация с modal-презентацией для Paywall и AI Mood экранов. Modals используют `slide_from_bottom` анимацию — нативное поведение для iOS и Android.
+
+### SafeArea
+Вместо обёртки `<SafeAreaView>` используется хук `useSafeAreaInsets()` — это даёт точный контроль над отступами в `contentContainerStyle` FlatList и ScrollView. Это предотвращает проблему, когда контент залезает под «чёлку» или перекрывается нижним индикатором Home.
+
+### Адаптивность
+- Ширина карточек вычисляется динамически через `useWindowDimensions()` — корректно работает на любой ширине экрана
+- Padding и gap заданы в абсолютных значениях для предсказуемого поведения
+- FlatList с `numColumns={2}` автоматически адаптирует сетку
+
+---
+
+## Контрольный вопрос
+
+> «С какими специфическими проблемами мобильной верстки ИИ справляется хуже всего и как ты контролировал его работу, чтобы приложение не сломалось на маленьких экранах (iPhone SE vs Pro Max)?»
+
+### Проблемы, с которыми AI справляется хуже всего:
+
+1. **Переполнение текста на маленьких экранах.** AI часто генерирует фиксированные размеры шрифтов и контейнеров, которые выглядят отлично на iPhone 15 Pro Max (430pt), но ломают верстку на iPhone SE (320pt). Длинные русские слова могут вылезать за границы карточек или обрезаться.
+
+2. **Жёсткие значения вместо адаптивных.** AI склонен использовать `width: 180` вместо процентных или flex-значений. Это приводит к тому, что на маленьких экранах карточки перекрываются, а на больших — остаётся много пустого пространства.
+
+3. **SafeArea на Android vs iOS.** AI часто забывает о разнице между SafeArea на iOS (динамическая «чёлка» и home indicator) и Android (status bar + навигационные жесты). Стандартный `<SafeAreaView>` может работать некорректно внутри ScrollView или при modal-навигации.
+
+4. **Модальные экраны и клавиатура.** При модальной презентации на iOS экран не занимает полную высоту, а SafeArea insets отличаются от fullscreen-экранов. AI часто не учитывает это различие.
+
+5. **Отступы в FlatList.** AI часто путает `contentContainerStyle` с `style` у FlatList, что приводит к обрезке контента или неправильному скроллу.
+
+### Как контролировалась работа:
+
+- **Динамические размеры карточек:** вместо фиксированной ширины используется `useWindowDimensions()` для расчёта `cardWidth = (width - padding * 2 - gap) / 2` — это гарантирует корректное отображение на любом экране.
+- **`useSafeAreaInsets()` вместо `<SafeAreaView>`:** хук даёт точные значения insets, которые применяются к `paddingTop` и `paddingBottom` контента — это работает корректно и в обычных, и в модальных экранах.
+- **`numberOfLines` на текстах:** предотвращает переполнение длинных subtitle в карточках.
+- **`hitSlop` на кнопках закрытия:** увеличивает зону нажатия для маленьких кнопок — критично для iPhone SE.
+- **`flexGrow: 1` в ScrollView:** гарантирует, что контент занимает полный экран даже если его мало.
+- **Все отступы и gap — через константы:** `HORIZONTAL_PADDING` и `CARD_GAP` вынесены в константы для консистентности и простоты настройки.
